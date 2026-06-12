@@ -9,7 +9,7 @@
     <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
     <!-- Google API Client Library -->
-    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <script src="https://accounts.google.com/gsi/client" onload="googleLibraryLoaded()" async defer></script>
     <style>
         @media print {
             body * {
@@ -288,9 +288,14 @@
                         <h2 class="text-xl font-bold text-slate-800">Riwayat Penjualan</h2>
                         <p class="text-sm text-slate-500">Daftar lengkap rekaman transaksi penjualan harian.</p>
                     </div>
-                    <button onclick="exportToCSV()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 rounded-lg text-sm font-semibold flex items-center gap-2 shadow-xs transition-all">
-                        <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Ekspor CSV / Excel
-                    </button>
+                    <div class="flex gap-2">
+                        <button onclick="exportToCSV()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold flex items-center gap-2 shadow-xs transition-all">
+                            <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Ekspor CSV
+                        </button>
+                        <button onclick="exportToExcel()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold flex items-center gap-2 shadow-xs transition-all">
+                            <i data-lucide="file-text" class="w-4 h-4"></i> Ekspor Excel (.xls)
+                        </button>
+                    </div>
                 </div>
                 <div class="bg-white rounded-xl shadow-xs border border-slate-100 overflow-hidden">
                     <div class="overflow-x-auto">
@@ -392,6 +397,21 @@
                     </div>
 
                     <div class="space-y-4">
+                        <!-- Informasi Penting Iframe Guardrail -->
+                        <div class="p-4 bg-amber-50 rounded-xl border border-amber-200 flex gap-3">
+                            <i data-lucide="info" class="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5"></i>
+                            <div class="text-xs text-amber-800 space-y-1">
+                                <p class="font-bold">⚠️ Informasi Penting Sebelum Mencoba Google Sign-In:</p>
+                                <p>Sistem keamanan Google melarang autentikasi dari dalam <strong>Iframe / Sandbox Pratinjau Chat AI</strong> atau dari file lokal langsung (<code>file:///...</code>).</p>
+                                <p class="font-semibold pt-1">Agar Google Sign-In berfungsi:</p>
+                                <ul class="list-disc pl-4 space-y-0.5">
+                                    <li>Unggah file HTML ini ke layanan hosting gratis Anda sendiri (misal: Netlify, GitHub Pages, atau Vercel).</li>
+                                    <li>Pastikan Anda telah memasukkan Client ID & API Key Google milik Anda pada kode sumber (*source code*) di baris 730.</li>
+                                    <li>Daftarkan domain HTTPS hosting Anda tersebut di bagian <strong>Authorized JavaScript Origins</strong> pada Google Cloud Console Anda.</li>
+                                </ul>
+                            </div>
+                        </div>
+
                         <div class="p-4 bg-emerald-50 rounded-xl border border-emerald-100 flex items-start gap-3">
                             <i data-lucide="shield-check" class="w-5 h-5 text-emerald-600 mt-0.5 flex-shrink-0"></i>
                             <div class="text-xs sm:text-sm text-emerald-800 space-y-1">
@@ -403,7 +423,7 @@
                         <!-- Login/Logout Google -->
                         <div class="p-5 border rounded-xl bg-slate-50 flex flex-col items-center justify-center space-y-4 text-center">
                             <div id="user-profile-info" class="hidden flex-col items-center space-y-2">
-                                <img id="user-profile-img" src="" class="w-14 h-14 rounded-full border border-indigo-200" alt="Profile">
+                                <img id="user-profile-img" src="" class="w-14 h-14 rounded-full border border-indigo-200 shadow-sm" alt="Profile">
                                 <div>
                                     <h4 id="user-profile-name" class="font-bold text-sm text-slate-800">Nama Pengguna</h4>
                                     <p id="user-profile-email" class="text-xs text-slate-500">email@gmail.com</p>
@@ -428,7 +448,7 @@
 
                         <!-- Backup data lokal cadangan -->
                         <div class="border-t pt-4">
-                            <h4 class="font-bold text-xs text-slate-800 mb-2">Pencadangan File Cadangan Manual</h4>
+                            <h4 class="font-bold text-xs text-slate-800 mb-2">Pencadangan File Cadangan Manual (Offline)</h4>
                             <div class="grid grid-cols-2 gap-3">
                                 <button onclick="downloadBackupJSON()" class="py-2 border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-xs rounded-lg flex items-center justify-center gap-1.5 transition-all">
                                     <i data-lucide="download-cloud" class="w-3.5 h-3.5"></i> Ekspor Backup
@@ -560,6 +580,21 @@
         </div>
     </div>
 
+    <!-- ================= MODAL: KONFIRMASI KUSTOM (Anti-Iframe Lock) ================= -->
+    <div id="custom-confirm" class="hidden fixed inset-0 z-55 bg-slate-900/40 flex items-center justify-center p-4">
+        <div class="bg-white rounded-xl max-w-sm w-full p-5 shadow-xl text-center space-y-4 animate-in fade-in zoom-in-95 duration-150">
+            <div class="mx-auto w-12 h-12 flex items-center justify-center rounded-full bg-rose-100 text-rose-600">
+                <i data-lucide="alert-circle" class="w-8 h-8"></i>
+            </div>
+            <h3 id="confirm-title" class="font-bold text-slate-800 text-lg">Konfirmasi</h3>
+            <p id="confirm-message" class="text-sm text-slate-500"></p>
+            <div class="flex gap-2">
+                <button onclick="closeConfirm(false)" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-2 rounded-lg text-xs sm:text-sm">Batal</button>
+                <button onclick="closeConfirm(true)" class="flex-1 bg-rose-600 hover:bg-rose-700 text-white font-semibold py-2 rounded-lg text-xs sm:text-sm">Ya, Hapus</button>
+            </div>
+        </div>
+    </div>
+
     <!-- ================= MODAL: STRUK BELANJA ================= -->
     <div id="struk-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl w-full max-w-md shadow-xl overflow-hidden">
@@ -638,8 +673,11 @@
         let googleAccessToken = null;
         let isGoogleSyncEnabled = false;
         let driveFileId = null;
+        let isGoogleLibraryLoaded = false;
 
-        // Data dummy bawaan saat instalasi pertama kali
+        // Custom Confirm Callback
+        let confirmAction = null;
+
         const dummyProducts = [
             { id: "p1", name: "Kemeja Flanel Premium", type: "biasa", buyPrice: 110000, sellPrice: 185000, stock: 12, minStock: 5 },
             { id: "p2", name: "Layanan Jasa Cuci Sepatu", type: "jasa", buyPrice: 0, sellPrice: 45000, stock: 9999, minStock: 0 },
@@ -658,12 +696,18 @@
             loadConfig();
             initData();
             switchTab('dashboard');
+        }
+
+        // --- SISTEM SAFETY GOOGLE LIBRARY ONLOAD ---
+        function googleLibraryLoaded() {
+            isGoogleLibraryLoaded = true;
             initGoogleAPI();
         }
 
-        // --- GOOGLE API SETUP ---
         function initGoogleAPI() {
+            if (!isGoogleLibraryLoaded) return;
             if (!googleClientId || googleClientId.includes("DISINI")) return;
+            
             try {
                 googleTokenClient = google.accounts.oauth2.initTokenClient({
                     client_id: googleClientId,
@@ -683,19 +727,29 @@
                     },
                 });
             } catch (e) {
-                console.error("Gagal menginisialisasi Google Identity SDK", e);
+                console.error("Gagal menginisialisasi Google Identity SDK:", e);
             }
         }
 
         function handleAuthClick() {
+            // Cek jika berjalan di dalam iframe pratinjau AI
+            if (window.self !== window.top) {
+                showAlert('Iframe Dideteksi', 'Keamanan Google memblokir login dari dalam sandbox. Silakan unduh file HTML ini dan buka di tab browser penuh atau hosting HTTPS Anda sendiri.', 'warning');
+                return;
+            }
+
             if (!googleClientId || googleClientId.includes("DISINI")) {
-                showAlert('Konfigurasi Developer Belum Selesai', 'Hubungi pemilik aplikasi untuk mengonfigurasi API Client ID Google terlebih dahulu.', 'warning');
+                showAlert('Developer Setup Belum Selesai', 'Hubungi developer untuk mengonfigurasi API Client ID Google terlebih dahulu.', 'warning');
                 return;
             }
             if (!googleTokenClient) {
                 initGoogleAPI();
             }
-            googleTokenClient.requestAccessToken({ prompt: 'consent' });
+            if (googleTokenClient) {
+                googleTokenClient.requestAccessToken({ prompt: 'consent' });
+            } else {
+                showAlert('Gagal Memuat', 'Library OAuth Google gagal dimuat. Cek koneksi internet Anda.', 'error');
+            }
         }
 
         function handleSignoutClick() {
@@ -741,7 +795,6 @@
                 isGoogleSyncEnabled = true;
                 updateCloudStatusUI(true);
                 fetchUserProfile();
-                syncWithGoogleDrive();
             } else {
                 updateCloudStatusUI(false);
             }
@@ -960,9 +1013,25 @@
             lucide.createIcons();
         }
 
-        // Fungsi penutup notifikasi modal
         function closeAlert() {
             document.getElementById('custom-alert').classList.add('hidden');
+        }
+
+        // --- SISTEM KONFIRMASI MODAL (PENGGANTI confirm() ) ---
+        function showConfirm(title, msg, onConfirm) {
+            document.getElementById('confirm-title').innerText = title;
+            document.getElementById('confirm-message').innerText = msg;
+            confirmAction = onConfirm;
+            document.getElementById('custom-confirm').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeConfirm(isConfirmed) {
+            document.getElementById('custom-confirm').classList.add('hidden');
+            if (isConfirmed && confirmAction) {
+                confirmAction();
+            }
+            confirmAction = null;
         }
 
         function formatIDR(num) {
@@ -1276,12 +1345,16 @@
         }
 
         function deleteProduct(productId) {
-            if (confirm('Apakah Anda yakin ingin menghapus item ini?')) {
-                products = products.filter(p => p.id !== productId);
-                saveLocalState();
-                refreshAllViews();
-                showAlert('Berhasil', 'Produk dihapus dari sistem.', 'warning');
-            }
+            showConfirm(
+                'Hapus Produk?', 
+                'Apakah Anda yakin ingin menghapus item ini dari inventaris?', 
+                () => {
+                    products = products.filter(p => p.id !== productId);
+                    saveLocalState();
+                    refreshAllViews();
+                    showAlert('Berhasil', 'Produk dihapus dari sistem.', 'warning');
+                }
+            );
         }
 
         function renderProductList() {
@@ -1548,6 +1621,7 @@
             calculateChange();
         }
 
+        // Hitung pengembalian uang
         function calculateChange() {
             let subtotal = 0;
             cart.forEach(item => { subtotal += (item.price * item.qty); });
@@ -1692,13 +1766,14 @@
             lucide.createIcons();
         }
 
+        // --- EKSPOR KE FORMAT CSV ---
         function exportToCSV() {
             if (transactions.length === 0) {
                 showAlert('Gagal', 'Tidak ada data untuk diekspor', 'warning');
                 return;
             }
 
-            let csvContent = "data:text/csv;charset=utf-8,";
+            let csvContent = "\uFEFF"; // BOM untuk UTF-8 agar Excel membaca huruf khusus dengan benar
             csvContent += "ID Transaksi,Waktu,Pelanggan,Item Terjual,Subtotal,Diskon,Total Akhir\n";
 
             transactions.forEach(tx => {
@@ -1715,10 +1790,93 @@
                 csvContent += row + "\r\n";
             });
 
-            const encodedUri = encodeURI(csvContent);
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
             const link = document.createElement("a");
-            link.setAttribute("href", encodedUri);
-            link.setAttribute("download", `Laporan_Jual_Realtime_${new Date().toISOString().split('T')[0]}.csv`);
+            link.setAttribute("href", url);
+            link.setAttribute("download", `Laporan_Jual_CSV_${new Date().toISOString().split('T')[0]}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        // --- EKSPOR KE FORMAT EXCEL (.XLS) ASLI DENGAN TABEL ---
+        function exportToExcel() {
+            if (transactions.length === 0) {
+                showAlert('Gagal', 'Tidak ada data transaksi untuk diekspor ke Excel', 'warning');
+                return;
+            }
+
+            let htmlTable = `
+                <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
+                <head>
+                    <!--[if gte mso 9]>
+                    <xml>
+                        <x:ExcelWorkbook>
+                            <x:ExcelWorksheets>
+                                <x:ExcelWorksheet>
+                                    <x:Name>Laporan Penjualan</x:Name>
+                                    <x:WorksheetOptions>
+                                        <x:DisplayGridlines/>
+                                    </x:WorksheetOptions>
+                                </x:ExcelWorksheet>
+                            </x:ExcelWorksheets>
+                        </x:ExcelWorkbook>
+                    </xml>
+                    <![endif]-->
+                    <meta charset="utf-8">
+                    <style>
+                        table { border-collapse: collapse; }
+                        th { background-color: #4f46e5; color: #ffffff; font-weight: bold; }
+                        th, td { border: 1px solid #cbd5e1; padding: 8px; text-align: left; }
+                        .number { text-align: right; }
+                    </style>
+                </head>
+                <body>
+                    <h2>Laporan Transaksi Penjualan - CatatJual</h2>
+                    <p>Tanggal Ekspor: ${new Date().toLocaleString('id-ID')}</p>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID Transaksi</th>
+                                <th>Waktu</th>
+                                <th>Pelanggan</th>
+                                <th>Item Terjual</th>
+                                <th class="number">Subtotal (Rp)</th>
+                                <th class="number">Diskon (Rp)</th>
+                                <th class="number">Total Akhir (Rp)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+            `;
+
+            transactions.forEach(tx => {
+                const itemsSummary = tx.items.map(item => `${item.name} (x${item.qty})`).join(', ');
+                htmlTable += `
+                    <tr>
+                        <td>${tx.id}</td>
+                        <td>${new Date(tx.timestamp).toLocaleString('id-ID')}</td>
+                        <td>${tx.customer}</td>
+                        <td>${itemsSummary}</td>
+                        <td class="number">${tx.subtotal}</td>
+                        <td class="number">${tx.discount}</td>
+                        <td class="number">${tx.total}</td>
+                    </tr>
+                `;
+            });
+
+            htmlTable += `
+                        </tbody>
+                    </table>
+                </body>
+                </html>
+            `;
+
+            const blob = new Blob([htmlTable], { type: 'application/vnd.ms-excel;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = `Laporan_Jual_Excel_${new Date().toISOString().split('T')[0]}.xls`;
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
