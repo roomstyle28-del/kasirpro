@@ -98,6 +98,25 @@
             
             <!-- ================= TAB: DASHBOARD ================= -->
             <section id="tab-dashboard" class="tab-content space-y-6">
+                <!-- Banner Peringatan Storage Lokal -->
+                <div id="local-storage-warning" class="bg-amber-50 border border-amber-200 rounded-xl p-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+                    <div class="flex gap-3">
+                        <i data-lucide="alert-triangle" class="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5"></i>
+                        <div class="text-xs text-amber-800">
+                            <p class="font-bold">Peringatan Penyimpanan Lokal (Offline)</p>
+                            <p>Data kasir Anda saat ini disimpan di browser ini. Menghapus cookie/data browser akan menghilangkan transaksi Anda. Harap rutin lakukan cadangan manual!</p>
+                        </div>
+                    </div>
+                    <div class="flex gap-2 w-full sm:w-auto">
+                        <button onclick="downloadBackupJSON()" class="flex-1 sm:flex-none px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-xs font-semibold flex items-center justify-center gap-1 transition-all">
+                            <i data-lucide="download-cloud" class="w-3.5 h-3.5"></i> Cadangkan Sekarang
+                        </button>
+                        <button onclick="dismissStorageWarning()" class="p-1.5 hover:bg-amber-100 rounded-lg text-amber-600">
+                            <i data-lucide="x" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+
                 <!-- Statistik -->
                 <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
                     <div class="bg-white p-4 rounded-xl shadow-xs border border-slate-100 flex flex-col justify-between">
@@ -696,6 +715,33 @@
             loadConfig();
             initData();
             switchTab('dashboard');
+            requestPersistentStorage(); // Kunci data agar aman dari pembersihan otomatis browser
+            checkDismissedWarning();
+        }
+
+        // --- MENGUNCI PENYIMPANAN DI BROWSER (PERSISTENT STORAGE API) ---
+        async function requestPersistentStorage() {
+            if (navigator.storage && navigator.storage.persist) {
+                try {
+                    const isPersisted = await navigator.storage.persist();
+                    console.log("Sistem Berhasil Mengunci Data Penyimpanan:", isPersisted);
+                } catch (e) {
+                    console.warn("Gagal merequest persistent storage:", e);
+                }
+            }
+        }
+
+        // Banner peringatan storage di-dismiss
+        function dismissStorageWarning() {
+            document.getElementById('local-storage-warning').classList.add('hidden');
+            localStorage.setItem('catatjual_dismiss_warning', 'true');
+        }
+
+        function checkDismissedWarning() {
+            const isDismissed = localStorage.getItem('catatjual_dismiss_warning');
+            if (isDismissed === 'true') {
+                document.getElementById('local-storage-warning').classList.add('hidden');
+            }
         }
 
         // --- SISTEM SAFETY GOOGLE LIBRARY ONLOAD ---
@@ -724,6 +770,9 @@
                         updateCloudStatusUI(true);
                         fetchUserProfile();
                         syncWithGoogleDrive();
+                        
+                        // Sembunyikan warning lokal jika Google aktif
+                        document.getElementById('local-storage-warning').classList.add('hidden');
                     },
                 });
             } catch (e) {
@@ -763,6 +812,10 @@
             document.getElementById('btn-google-login').classList.remove('hidden');
             document.getElementById('btn-google-logout').classList.add('hidden');
             
+            // Munculkan kembali warning lokal karena cloud tidak aktif
+            localStorage.removeItem('catatjual_dismiss_warning');
+            document.getElementById('local-storage-warning').classList.remove('hidden');
+            
             initData();
             showAlert('Diputuskan', 'Koneksi akun Google Drive telah terputus.', 'warning');
         }
@@ -795,6 +848,7 @@
                 isGoogleSyncEnabled = true;
                 updateCloudStatusUI(true);
                 fetchUserProfile();
+                document.getElementById('local-storage-warning').classList.add('hidden');
             } else {
                 updateCloudStatusUI(false);
             }
@@ -1621,7 +1675,6 @@
             calculateChange();
         }
 
-        // Hitung pengembalian uang
         function calculateChange() {
             let subtotal = 0;
             cart.forEach(item => { subtotal += (item.price * item.qty); });
